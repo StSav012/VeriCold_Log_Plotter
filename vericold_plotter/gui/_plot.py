@@ -2,7 +2,7 @@ from collections.abc import Iterable
 from datetime import datetime, timedelta
 from functools import partial
 from itertools import cycle
-from typing import TypeVar, cast
+from typing import TypeVar, TypedDict, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -38,6 +38,11 @@ def normalize(a: NDArray[_T]) -> NDArray[_T]:
     return (a - min_a) / (max_a - min_a)
 
 
+class AxisDict(TypedDict):
+    item: AxisItem
+    pos: tuple[int, int]
+
+
 class Plot(QtWidgets.QWidget):
     def __init__(self, parent: QtWidgets.QWidget | None = None, *args: object) -> None:
         super().__init__(parent, *args)
@@ -60,22 +65,24 @@ class Plot(QtWidgets.QWidget):
         self.canvas_vb: ViewBox = self.canvas.getViewBox()
         self.canvas_vb_menu: ViewBoxMenu | None = self.canvas_vb.getMenu(...)
         self.canvas.setAxisItems({"bottom": DateAxisItem()})
-        is_dark: bool = self.palette().color(QtGui.QPalette.ColorRole.Window).lightness() < 128
 
-        def set_colors(background_color: str, foreground_color: str) -> None:
-            ax: AxisItem
-            _label: str
-            plot.setBackground(mkBrush(background_color))
-            for _label, ax_d in self.canvas.axes.items():
-                ax = ax_d["item"]
-                ax.setPen(foreground_color)
-                ax.setTextPen(foreground_color)
-            cursor_balloon.setColor(foreground_color)
+        def _setup_colors() -> None:
+            palette: QtGui.QPalette = self.palette()
+            base_color: QtGui.QColor = palette.base().color()
+            text_color: QtGui.QColor = palette.text().color()
+            plot.setBackground(mkBrush(base_color))
+            ax_d: AxisDict
+            for ax_d in self.canvas.axes.values():
+                ax: AxisItem = ax_d["item"]
+                pen: QtGui.QPen = QtGui.QPen()
+                pen.setColor(text_color)
+                pen.setCapStyle(QtCore.Qt.PenCapStyle.RoundCap)
+                ax.setPen(pen)
+                ax.setTextPen(text_color)
+            cursor_balloon.setColor(text_color)
 
-        if is_dark:
-            set_colors("k", "d")
-        else:
-            set_colors("w", "k")
+        self._setup_colors = _setup_colors
+        _setup_colors()
 
         @QtCore.Slot()
         def on_view_all_triggered() -> None:
@@ -493,6 +500,11 @@ class Plot(QtWidgets.QWidget):
             now.toMSecsSinceEpoch() / 1000.0 + 1800.0,
             padding=0.0,
         )
+
+    def event(self, event: QtCore.QEvent) -> bool:
+        if event.type() == QtCore.QEvent.Type.PaletteChange:
+            self._setup_colors()
+        return super().event(event)
 
     def auto_range_x(self, start: bool = True, end: bool = True) -> None:
         if not self.lines:
