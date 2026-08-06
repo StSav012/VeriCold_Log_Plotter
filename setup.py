@@ -61,7 +61,8 @@ def required_packages() -> list[str]:
     uname: platform.uname_result = platform.uname()
     if (
         # Windows 10 21H2 or later required
-        uname.system == "Windows" and Version(uname.version) < Version("10.0.19044")
+        uname.system == "Windows"
+        and Version(uname.version) < Version("10.0.19044")
     ) or uname.machine not in ("x86_64", "AMD64"):
         # Qt6 does not support the OSes
         qt_list = [
@@ -82,6 +83,8 @@ def required_packages() -> list[str]:
 
     requirements: list[PackageRequirement | Sequence[PackageRequirement]] = [
         qt_list,
+        PackageRequirement(package_name="numpy"),
+        PackageRequirement(package_name="packaging", min_version="20"),
         PackageRequirement(package_name="pyqtgraph", min_version="0.13.3"),
     ]
     return [str(required_package(requirement)) for requirement in requirements]
