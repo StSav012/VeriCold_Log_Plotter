@@ -20,6 +20,7 @@ from pyqtgraph import (
 from pyqtgraph.GraphicsScene.mouseEvents import MouseClickEvent  # type: ignore
 from pyqtgraph.Qt import QtCore, QtGui, QtWidgets
 from pyqtgraph.functions import mkBrush, mkPen
+from pyqtgraph.graphicsItems.ViewBox.ViewBoxMenu import ViewBoxMenu
 
 from ._data_model import DataModel
 from ._double_click_spin_box import DoubleClickDateTimeEdit, DoubleClickDoubleSpinBox
@@ -56,6 +57,8 @@ class Plot(QtWidgets.QWidget):
         plot.addItem(cursor_balloon, True)  # ignore bounds
 
         self.canvas: PlotItem = plot.getPlotItem()
+        self.canvas_vb: ViewBox = self.canvas.getViewBox()
+        self.canvas_vb_menu: ViewBoxMenu | None = self.canvas_vb.getMenu(...)
         self.canvas.setAxisItems({"bottom": DateAxisItem()})
         is_dark: bool = self.palette().color(QtGui.QPalette.ColorRole.Window).lightness() < 128
 
@@ -84,8 +87,8 @@ class Plot(QtWidgets.QWidget):
             if all_data:
                 min_x: float = min(float(d[0]) for d in all_data)
                 max_x: float = max(float(d[-1]) for d in all_data)
-                self.canvas.vb.autoRange(padding=0.0)
-                self.canvas.vb.setXRange(min_x, max_x, padding=0.0)
+                self.canvas_vb.autoRange(padding=0.0)
+                self.canvas_vb.setXRange(min_x, max_x, padding=0.0)
 
         @QtCore.Slot()
         def on_grid_menu_about_to_show() -> None:
@@ -106,20 +109,17 @@ class Plot(QtWidgets.QWidget):
 
         self.mouse_mode = ViewBox.RectMode
 
-        for action in cast(QtWidgets.QMenu, self.canvas.vb.menu).actions():
-            if action.menu() is None:
-                continue
-            if (
-                len(cast(QtWidgets.QMenu, action.menu()).actions()) == 1
-                and isinstance(cast(QtWidgets.QMenu, action.menu()).actions()[0], QtWidgets.QWidgetAction)
-                and any(
-                    child in (cl.gridLayout for cl in self.canvas.vb.menu.ctrl)
-                    for child in cast(QtWidgets.QWidgetAction, cast(QtWidgets.QMenu, action.menu()).actions()[0])
-                    .defaultWidget()
-                    .children()
-                )
-            ):
-                cast(QtWidgets.QMenu, self.canvas.vb.menu).removeAction(action)
+        if (menu := self.canvas_vb_menu) is not None:
+            for action in menu.actions():
+                if action.menu() is None:
+                    continue
+                if (
+                    len(actions := cast(QtWidgets.QMenu, action.menu()).actions()) == 1
+                    and isinstance((first_action := actions[0]), QtWidgets.QWidgetAction)
+                    and (default_widget := first_action.defaultWidget()) is not None
+                    and any(child in (cl.gridLayout for cl in menu.ctrl) for child in default_widget.children())
+                ):
+                    menu.removeAction(action)
 
         new_menu: QtWidgets.QMenu = QtWidgets.QMenu(QtCore.QCoreApplication.translate("PlotItem", "Grid"))
         new_wa: QtWidgets.QWidgetAction = QtWidgets.QWidgetAction(new_menu)
@@ -137,13 +137,15 @@ class Plot(QtWidgets.QWidget):
         new_wa.setDefaultWidget(new_w)
         new_menu.addAction(new_wa)
         new_menu.aboutToShow.connect(on_grid_menu_about_to_show)
-        self.canvas.vb.menu.addMenu(new_menu)
+        if (menu := self.canvas_vb_menu) is not None:
+            menu.addMenu(new_menu)
         self.canvas.ctrlMenu = None
 
-        self.canvas.vb.disableAutoRange()
-        self.canvas.vb.setAutoVisible(x=True, y=True)
-        self.canvas.vb.setDefaultPadding(0.0)
-        self.canvas.vb.menu.viewAll.triggered.connect(on_view_all_triggered)
+        self.canvas_vb.disableAutoRange()
+        self.canvas_vb.setAutoVisible(x=True, y=True)
+        self.canvas_vb.setDefaultPadding(0.0)
+        if (menu := self.canvas_vb_menu) is not None:
+            menu.viewAll.triggered.connect(on_view_all_triggered)
         layout.addWidget(plot, 0, 1)
 
         x_range_layout: QtWidgets.QHBoxLayout = QtWidgets.QHBoxLayout()
@@ -188,8 +190,9 @@ class Plot(QtWidgets.QWidget):
         def on_mouse_moved(event: tuple[QtCore.QPointF]) -> None:
             pos: QtCore.QPointF = event[0]
             if plot.sceneBoundingRect().contains(pos):
-                point: QtCore.QPointF = self.canvas.vb.mapSceneToView(pos)
-                if plot.visibleRange().contains(point):
+                point: QtCore.QPointF = self.canvas_vb.mapSceneToView(pos)
+                visible_range: QtCore.QRect | QtCore.QRectF = plot.visibleRange()
+                if visible_range.contains(point):
                     cursor_balloon.setPos(point)
                     x: float = point.x()
                     y: float = point.y()
@@ -204,11 +207,11 @@ class Plot(QtWidgets.QWidget):
                     balloon_border: QtCore.QRectF = cursor_balloon.boundingRect()
                     sx: float
                     sy: float
-                    sx, sy = self.canvas.vb.viewPixelSize()
+                    sx, sy = self.canvas_vb.viewPixelSize()
                     balloon_width: float = balloon_border.width() * sx
                     balloon_height: float = balloon_border.height() * sy
-                    anchor_x: float = 0.0 if point.x() - plot.visibleRange().left() < balloon_width else 1.0
-                    anchor_y: float = 0.0 if plot.visibleRange().bottom() - point.y() < balloon_height else 1.0
+                    anchor_x: float = 0.0 if point.x() - visible_range.left() < balloon_width else 1.0
+                    anchor_y: float = 0.0 if visible_range.bottom() - point.y() < balloon_height else 1.0
                     cursor_balloon.setAnchor((anchor_x, anchor_y))
                     cursor_balloon.setVisible(True)
                 else:
@@ -289,7 +292,7 @@ class Plot(QtWidgets.QWidget):
             self.time_span.from_two_q_date_time(new_time, self.end_time.dateTime())
             self.time_span.blockSignals(False)
             with self._axis_range_changed_signal_proxy.block():
-                self.canvas.vb.setXRange(
+                self.canvas_vb.setXRange(
                     self.start_time.dateTime().toMSecsSinceEpoch() / 1000.0,
                     self.end_time.dateTime().toMSecsSinceEpoch() / 1000.0,
                     padding=0.0,
@@ -307,7 +310,7 @@ class Plot(QtWidgets.QWidget):
                 self.time_span.blockSignals(False)
             self.start_time.blockSignals(False)
             with self._axis_range_changed_signal_proxy.block():
-                self.canvas.vb.setXRange(
+                self.canvas_vb.setXRange(
                     self.start_time.dateTime().toMSecsSinceEpoch() / 1000.0,
                     self.end_time.dateTime().toMSecsSinceEpoch() / 1000.0,
                     padding=0.0,
@@ -328,7 +331,7 @@ class Plot(QtWidgets.QWidget):
                 self.time_span.blockSignals(False)
             self.start_time.blockSignals(False)
             with self._axis_range_changed_signal_proxy.block():
-                self.canvas.vb.setXRange(
+                self.canvas_vb.setXRange(
                     self.start_time.dateTime().toMSecsSinceEpoch() / 1000.0,
                     self.end_time.dateTime().toMSecsSinceEpoch() / 1000.0,
                     padding=0.0,
@@ -338,7 +341,7 @@ class Plot(QtWidgets.QWidget):
         def on_start_y_changed(start: float) -> None:
             log_mode: bool = self.canvas.getAxis("left").logMode
             if log_mode and start <= 0.0:
-                start = 10.0 ** self.canvas.vb.viewRange()[1][0]
+                start = 10.0 ** self.canvas_vb.viewRange()[1][0]
                 self.start_y.blockSignals(True)
                 self.start_y.setValue(start)
                 self.start_y.blockSignals(False)
@@ -379,15 +382,15 @@ class Plot(QtWidgets.QWidget):
             self.end_y.setMinimum(start)
             with self._axis_range_changed_signal_proxy.block():
                 if log_mode:
-                    self.canvas.vb.setYRange(np.log10(start), np.log10(end), padding=0.0)
+                    self.canvas_vb.setYRange(np.log10(start), np.log10(end), padding=0.0)
                 else:
-                    self.canvas.vb.setYRange(start, end, padding=0.0)
+                    self.canvas_vb.setYRange(start, end, padding=0.0)
 
         @QtCore.Slot(float)
         def on_end_y_changed(end: float) -> None:
             log_mode: bool = self.canvas.getAxis("left").logMode
             if log_mode and end <= 0.0:
-                end = 10.0 ** self.canvas.vb.viewRange()[1][1]
+                end = 10.0 ** self.canvas_vb.viewRange()[1][1]
                 self.end_y.blockSignals(True)
                 self.end_y.setValue(end)
                 self.end_y.blockSignals(False)
@@ -428,9 +431,9 @@ class Plot(QtWidgets.QWidget):
             self.start_y.setMaximum(end)
             with self._axis_range_changed_signal_proxy.block():
                 if log_mode:
-                    self.canvas.vb.setYRange(np.log10(start), np.log10(end), padding=0.0)
+                    self.canvas_vb.setYRange(np.log10(start), np.log10(end), padding=0.0)
                 else:
-                    self.canvas.vb.setYRange(start, end, padding=0.0)
+                    self.canvas_vb.setYRange(start, end, padding=0.0)
 
         @QtCore.Slot(float)
         def on_y_span_changed(span: float) -> None:
@@ -467,9 +470,9 @@ class Plot(QtWidgets.QWidget):
             self.start_y.blockSignals(False)
             with self._axis_range_changed_signal_proxy.block():
                 if self.canvas.getAxis("left").logMode:
-                    self.canvas.vb.setYRange(np.log10(start), np.log10(end), padding=0.0)
+                    self.canvas_vb.setYRange(np.log10(start), np.log10(end), padding=0.0)
                 else:
-                    self.canvas.vb.setYRange(start, end, padding=0.0)
+                    self.canvas_vb.setYRange(start, end, padding=0.0)
 
         self.start_time.dateTimeChanged.connect(on_start_time_changed)
         self.end_time.dateTimeChanged.connect(on_end_time_changed)
@@ -485,7 +488,7 @@ class Plot(QtWidgets.QWidget):
         self.y_span.doubleClicked.connect(partial(self.auto_range_y, start=True, end=True))
 
         now: QtCore.QDateTime = QtCore.QDateTime.currentDateTime()
-        self.canvas.vb.setXRange(
+        self.canvas_vb.setXRange(
             now.toMSecsSinceEpoch() / 1000.0 - 1800.0,
             now.toMSecsSinceEpoch() / 1000.0 + 1800.0,
             padding=0.0,
@@ -500,7 +503,7 @@ class Plot(QtWidgets.QWidget):
         x_max: float
         y_min: float
         y_max: float
-        [[x_min, x_max], [y_min, y_max]] = self.canvas.vb.viewRange()
+        [[x_min, x_max], [y_min, y_max]] = self.canvas_vb.viewRange()
         for line in self.lines:
             if not line.isVisible():
                 continue
@@ -520,7 +523,7 @@ class Plot(QtWidgets.QWidget):
             min_x = min(cast(float, np.nanmin(d)) for d in visible_data)
         if end:
             max_x = max(cast(float, np.nanmax(d)) for d in visible_data)
-        self.canvas.vb.setXRange(min_x, max_x, padding=0.0)
+        self.canvas_vb.setXRange(min_x, max_x, padding=0.0)
 
     def auto_range_y(self, start: bool = True, end: bool = True) -> None:
         if not self.lines:
@@ -531,7 +534,7 @@ class Plot(QtWidgets.QWidget):
         x_max: float
         y_min: float
         y_max: float
-        [[x_min, x_max], [y_min, y_max]] = self.canvas.vb.viewRange()
+        [[x_min, x_max], [y_min, y_max]] = self.canvas_vb.viewRange()
         for line in self.lines:
             if not line.isVisible():
                 continue
@@ -551,7 +554,7 @@ class Plot(QtWidgets.QWidget):
             min_y = min(cast(float, np.nanmin(d)) for d in visible_data)
         if end:
             max_y = max(cast(float, np.nanmax(d)) for d in visible_data)
-        self.canvas.vb.setYRange(min_y, max_y, padding=0.0)
+        self.canvas_vb.setYRange(min_y, max_y, padding=0.0)
 
     def clear(self) -> None:
         self.canvas.clearPlots()
@@ -629,7 +632,7 @@ class Plot(QtWidgets.QWidget):
                 line.setVisible(visible)
                 self.lines.append(line)
             if x_range is not None:
-                self.canvas.vb.setXRange(x_range[0], x_range[-1], padding=0.0)
+                self.canvas_vb.setXRange(x_range[0], x_range[-1], padding=0.0)
         else:
             for y_column_name, color, visible in zip(
                 y_column_names,
@@ -669,7 +672,7 @@ class Plot(QtWidgets.QWidget):
             else:
                 min_y = min(cast(float, np.nanmin(d)) for d in data)
                 max_y = max(cast(float, np.nanmax(d)) for d in data)
-            self.canvas.vb.setYRange(min_y, max_y, padding=0.0)
+            self.canvas_vb.setYRange(min_y, max_y, padding=0.0)
 
         self.start_time.setEnabled(bool(good_lines))
         self.end_time.setEnabled(bool(good_lines))
@@ -719,7 +722,7 @@ class Plot(QtWidgets.QWidget):
         ):
             shift: np.float64 = x_data[-1] - line_x_data[-1]
             x_axis: AxisItem = self.canvas.getAxis("bottom")
-            self.canvas.vb.setXRange(min(x_axis.range) + shift, max(x_axis.range) + shift, padding=0.0)
+            self.canvas_vb.setXRange(min(x_axis.range) + shift, max(x_axis.range) + shift, padding=0.0)
             self._last_time_range_rolled = datetime.now()
 
         changing: NDArray[np.bool_] = (
@@ -750,7 +753,7 @@ class Plot(QtWidgets.QWidget):
         line: PlotDataItem
         if y_column_name:
             header: list[str] = data_model.header
-            y_column: int = header.index(cast(str, y_column_name))  # no Nones here
+            y_column: int = header.index(y_column_name)  # no Nones here
             x_column: int = y_column - 1
             while x_column >= 0:
                 if header[x_column].endswith(("(secs)", "(s)")):
@@ -797,35 +800,35 @@ class Plot(QtWidgets.QWidget):
 
     @property
     def view_range(self) -> list[list[float]]:
-        return self.canvas.vb.viewRange()
+        return self.canvas_vb.viewRange()
 
     @property
     def mouse_mode(self) -> int:
-        return self.canvas.vb.state["mouseMode"]
+        return self.canvas_vb.state["mouseMode"]
 
     @mouse_mode.setter
     def mouse_mode(self, new_value: int) -> None:
         if new_value not in (ViewBox.RectMode, ViewBox.PanMode):
             raise ValueError("Invalid mouse mode")
-        self.canvas.vb.setMouseMode(new_value)
+        self.canvas_vb.setMouseMode(new_value)
 
     @property
     def grid_x(self) -> int:
-        return int(cast(AxisItem, self.canvas.getAxis("bottom")).grid)
+        return int(self.canvas.getAxis("bottom").grid)
 
     @grid_x.setter
     def grid_x(self, grid_x: int) -> None:
         if not (0 <= grid_x < 256):
             raise ValueError("Invalid grid opacity")
-        cast(AxisItem, self.canvas.getAxis("bottom")).setGrid((grid_x > 0) and grid_x)
+        self.canvas.getAxis("bottom").setGrid((grid_x > 0) and grid_x)
         # print(self.canvas.ctrlMenu.children())
 
     @property
     def grid_y(self) -> int:
-        return int(cast(AxisItem, self.canvas.getAxis("left")).grid)
+        return int(self.canvas.getAxis("left").grid)
 
     @grid_y.setter
     def grid_y(self, grid_y: int) -> None:
         if not (0 <= grid_y < 256):
             raise ValueError("Invalid grid opacity")
-        cast(AxisItem, self.canvas.getAxis("left")).setGrid((grid_y > 0) and grid_y)
+        self.canvas.getAxis("left").setGrid((grid_y > 0) and grid_y)

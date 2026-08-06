@@ -58,15 +58,13 @@ class MainWindow(QtWidgets.QMainWindow):
         # https://ru.stackoverflow.com/a/1032610
         window_icon: QtGui.QPixmap = QtGui.QPixmap()
         # language=SVG
-        window_icon.loadFromData(
-            b"""
+        window_icon.loadFromData(b"""
 <svg version="1.1" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
     <rect width="128" height="128" fill="#282e70"/>
     <path d="M 23 44 A 44 44 0 1 1 23 84" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="18"/>
     <path d="M 45 32 A 36.5 36.5 0 1 1 45 96 A 40 40 0 1 0 45 32" fill="#282e70" stroke="none"/>
 </svg>
-"""
-        )
+""")
         self.setWindowIcon(QtGui.QIcon(window_icon))
 
         self.setObjectName("main_window")
@@ -143,10 +141,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.settings.sync()
 
     def install_translation(self) -> None:
-        if self.settings.translation_path is not None:
+        if (translation_path := self.settings.translation_path) is not None and (
+            app := QtWidgets.QApplication.instance()
+        ) is not None:
             translator: QtCore.QTranslator = QtCore.QTranslator(self)
-            translator.load(str(self.settings.translation_path))
-            QtWidgets.QApplication.instance().installTranslator(translator)
+            translator.load(str(translation_path))
+            app.installTranslator(translator)
 
     def load_file(
         self,
@@ -232,7 +232,7 @@ class MainWindow(QtWidgets.QMainWindow):
         x_max: float
         y_min: float
         y_max: float
-        ((x_min, x_max), (y_min, y_max)) = self.plot.view_range
+        (x_min, x_max), (y_min, y_max) = self.plot.view_range
         # ignore points outside the selected time range
         data = data[..., ((data[0] >= x_min) & (data[0] <= x_max))]
         # ignore lines where all values are out of Y range
@@ -353,7 +353,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 if hasattr(i, "setLogMode"):
                     i.setLogMode(False, log_mode_y)
             self.plot.canvas.getAxis("left").setLogMode(log_mode_y)
-            self.plot.canvas.vb.enableAutoRange()
+            self.plot.canvas.getViewBox().enableAutoRange()
             self.plot.canvas.recomputeAverages()
 
         sender_index: int

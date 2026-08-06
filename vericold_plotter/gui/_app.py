@@ -22,8 +22,8 @@ if qtbase_translator.load(
 ):
     QtWidgets.QApplication.installTranslator(qtbase_translator)
 
-if Version(QtCore.qVersion()) >= Version("6.5"):
-    self_color_scheme: QtCore.Qt.ColorScheme = QtWidgets.QApplication.styleHints().colorScheme()
+if Version(QtCore.qVersion()) >= Version("6.5") and (style_hints := QtWidgets.QApplication.styleHints()) is not None:
+    self_color_scheme: QtCore.Qt.ColorScheme = style_hints.colorScheme()
     environ_color_scheme: str
     if environ_color_scheme := os.environ.get("THEME", "").casefold():
         if (
@@ -37,7 +37,7 @@ if Version(QtCore.qVersion()) >= Version("6.5"):
             )
             sys.stderr.write(f"“THEME” environment variable must be {supported_values}, or unset")
         elif self_color_scheme not in (QtCore.Qt.ColorScheme.Dark, QtCore.Qt.ColorScheme.Light):
-            sys.stderr.write("“THEME” environment variable cannot be applied due to unknown app theme")
+            sys.stderr.write("“THEME” environment variable cannot be applied due to an unknown app theme")
         else:
             if self_color_scheme != QtCore.Qt.ColorScheme.__members__[environ_color_scheme.capitalize()]:
                 palette: QtGui.QPalette = QtWidgets.QApplication.palette()

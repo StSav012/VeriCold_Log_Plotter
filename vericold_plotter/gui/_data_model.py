@@ -46,7 +46,7 @@ class DataModel:
             good[new_header.index("LineNumber")] = False
         self._data = self._data[good]
         if new_header is not None:
-            self._header = [str(s) for s, g in zip(new_header, good) if g]
+            self._header = [str(s) for s, g in zip(new_header, good, strict=False) if g]
             i: int
             c: str
             for i, c in enumerate(self._header):
