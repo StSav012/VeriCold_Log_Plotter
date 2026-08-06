@@ -12,13 +12,14 @@ __all__ = ["app"]
 app: QtWidgets.QApplication = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
 if Version(QtCore.qVersion()) < Version("6"):
     QtWidgets.QApplication.setAttribute(QtCore.Qt.ApplicationAttribute.AA_UseHighDpiPixmaps)
+    QtCore.QLibraryInfo.path = QtCore.QLibraryInfo.location
 
 qtbase_translator: QtCore.QTranslator = QtCore.QTranslator()
 if qtbase_translator.load(
     QtCore.QLocale(),
     "qtbase",
     "_",
-    QtCore.QLibraryInfo.location(QtCore.QLibraryInfo.LibraryPath.TranslationsPath),
+    QtCore.QLibraryInfo.path(QtCore.QLibraryInfo.LibraryPath.TranslationsPath),
 ):
     QtWidgets.QApplication.installTranslator(qtbase_translator)
 
