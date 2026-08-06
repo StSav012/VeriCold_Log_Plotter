@@ -34,8 +34,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.dock_settings: QtWidgets.QDockWidget = QtWidgets.QDockWidget(self)
         self.box_settings: QtWidgets.QWidget = QtWidgets.QWidget(self.dock_settings)
-        self.settings_layout: QtWidgets.QVBoxLayout = QtWidgets.QVBoxLayout()
-        self.layout_y_axis: QtWidgets.QFormLayout = QtWidgets.QFormLayout()
+        self.lines_layout: QtWidgets.QVBoxLayout = QtWidgets.QVBoxLayout()
         self.combo_y_axis: ComboBox = ComboBox(self.box_settings)
         self.line_options_y_axis: list[PlotLineOptions] = [
             PlotLineOptions(items=[], settings=self.settings, parent=self.dock_settings)
@@ -87,9 +86,20 @@ class MainWindow(QtWidgets.QMainWindow):
         self.dock_settings.setWidget(self.box_settings)
         self.menu_bar.menu_view.addAction(self.dock_settings.toggleViewAction())
 
-        self.layout_y_axis.addRow(self.tr("y-axis:"), self.combo_y_axis)
-        self.settings_layout.addLayout(self.layout_y_axis)
-        self.box_settings.setLayout(self.settings_layout)
+        settings_layout: QtWidgets.QVBoxLayout = QtWidgets.QVBoxLayout()
+        layout_y_axis: QtWidgets.QFormLayout = QtWidgets.QFormLayout()
+        layout_y_axis.addRow(self.tr("y-axis:"), self.combo_y_axis)
+        settings_layout.addLayout(layout_y_axis)
+        lines_widget: QtWidgets.QWidget = QtWidgets.QWidget(self.box_settings)
+        lines_widget.setLayout(self.lines_layout)
+        lines_widget_area: QtWidgets.QScrollArea = QtWidgets.QScrollArea(self.box_settings)
+        lines_widget_area.setWidget(lines_widget)
+        lines_widget_area.setWidgetResizable(True)
+        lines_widget_area.setFrameStyle(0)
+        lines_widget_area.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        lines_widget_area.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        settings_layout.addWidget(lines_widget_area)
+        self.box_settings.setLayout(settings_layout)
         self.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, self.dock_settings)
 
         self.setWindowTitle(MainWindow._initial_window_title)
@@ -103,7 +113,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 colors=(cb.color for cb in self.line_options_y_axis),
                 visibility=(cb.checked for cb in self.line_options_y_axis),
             )
-            self.settings_layout.addWidget(cb)
+            self.lines_layout.addWidget(cb)
 
         self.load_settings()
 
@@ -308,7 +318,7 @@ class MainWindow(QtWidgets.QMainWindow):
                     parent=self.dock_settings,
                 )
                 self.line_options_y_axis.append(cb)
-                self.settings_layout.addWidget(cb)
+                self.lines_layout.addWidget(cb)
                 cb.show()  # required to calculate the `cb.options.minimumSizeHint` before filling items
                 cb.set_items(
                     tuple(
