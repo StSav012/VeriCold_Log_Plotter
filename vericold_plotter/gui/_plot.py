@@ -618,11 +618,11 @@ class Plot(QtWidgets.QWidget):
 
                 if good.shape[0] > 1:
                     if x_range is None:
-                        x_range = float(x_data[good[0]]), float(x_data[good[-1]])
+                        x_range = float(x_data[good[0]].item()), float(x_data[good[-1]].item())
                     else:
                         x_range = (
-                            min(float(x_data[good[0]]), *x_range),
-                            max(float(x_data[good[-1]]), *x_range),
+                            min(float(x_data[good[0]].item()), *x_range),
+                            max(float(x_data[good[-1]].item()), *x_range),
                         )
 
                 changing: NDArray[np.bool_] = (
