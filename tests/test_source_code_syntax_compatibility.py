@@ -62,7 +62,11 @@ def test_source_code_syntax_compatibility() -> None:
     files: dict[Path, str] = {f: f.read_text(encoding="utf-8") for f in list_files(root / name, ".py")}
     for feature_version in matching_versions(python_limits):
         for filename, source in files.items():
-            parse(source=source, filename=filename, feature_version=feature_version)
+            parse(
+                source=source,
+                filename=filename,
+                feature_version=feature_version,
+            )
 
 
 if __name__ == "__main__":

@@ -97,8 +97,7 @@ class TimeSpanEdit(QtWidgets.QAbstractSpinBox):
                 text = text[:i] + text[i + 1 :]
                 if i <= cursor_position:
                     cursor_position -= 1
-            else:
-                i += 1
+            i += 1
 
         if not text:
             return QtGui.QValidator.State.Intermediate, text, cursor_position
@@ -121,7 +120,11 @@ class TimeSpanEdit(QtWidgets.QAbstractSpinBox):
             if not ok:
                 return QtGui.QValidator.State.Invalid, text, cursor_position
             if minutes > 60:
-                return QtGui.QValidator.State.Intermediate, text, cursor_position
+                return (
+                    QtGui.QValidator.State.Intermediate,
+                    text,
+                    cursor_position,
+                )
 
         if len(parts) >= 3:
             hours: int
@@ -129,11 +132,14 @@ class TimeSpanEdit(QtWidgets.QAbstractSpinBox):
             if not ok:
                 return QtGui.QValidator.State.Invalid, text, cursor_position
             if hours > 24:
-                return QtGui.QValidator.State.Intermediate, text, cursor_position
+                return (
+                    QtGui.QValidator.State.Intermediate,
+                    text,
+                    cursor_position,
+                )
 
         if len(parts) >= 4:
-            days: int
-            days, ok = self.locale().toULongLong(parts[-4])
+            _days, ok = self.locale().toULongLong(parts[-4])
             if not ok:
                 return QtGui.QValidator.State.Invalid, text, cursor_position
 

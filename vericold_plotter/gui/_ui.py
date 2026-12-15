@@ -202,7 +202,7 @@ class MainWindow(QtWidgets.QMainWindow):
             cb.set_items(
                 tuple(
                     filter(
-                        lambda t: not (t.endswith("(secs)") or t.endswith("(s)")),
+                        lambda t: not (t.endswith(("(secs)", "(s)"))),
                         self.data_model.header,
                     )
                 )
@@ -323,7 +323,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 cb.set_items(
                     tuple(
                         filter(
-                            lambda t: not (t.endswith("(secs)") or t.endswith("(s)")),
+                            lambda t: not (t.endswith(("(secs)", "(s)"))),
                             self.data_model.header,
                         )
                     )

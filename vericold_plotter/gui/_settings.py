@@ -2,7 +2,15 @@ import os
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager, suppress
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, NamedTuple, Self, TypeVar, cast, overload
+from typing import (
+    TYPE_CHECKING,
+    ClassVar,
+    NamedTuple,
+    Self,
+    TypeVar,
+    cast,
+    overload,
+)
 
 from pyqtgraph.Qt import QtCore, QtGui, QtWidgets
 
@@ -35,8 +43,20 @@ class Settings(QtCore.QSettings):
         @overload
         def value(self, key: str, /, default_value: _T = ...) -> _T: ...
         @overload
-        def value(self, key: str, /, default_value: _T = ..., value_type: type[_T] = ...) -> _T: ...
-        def value(self, key: str, /, default_value: _T = ..., value_type: type[_T] = ...) -> _T:
+        def value(
+            self,
+            key: str,
+            /,
+            default_value: _T = ...,
+            value_type: type[_T] = ...,
+        ) -> _T: ...
+        def value(
+            self,
+            key: str,
+            /,
+            default_value: _T = ...,
+            value_type: type[_T] = ...,
+        ) -> _T:
             return cast(_T, super().value(key, default_value, value_type))
 
     class CheckBox(NamedTuple):
@@ -71,9 +91,9 @@ class Settings(QtCore.QSettings):
         self.check_items_names: list[str] = []
         self.check_items_values: list[bool] = []
 
-        self.line_colors: dict[str, QtGui.QColor] = dict()
-        self.line_enabled: dict[str, bool] = dict()
-        self.data_series_names: dict[int, str] = dict()
+        self.line_colors: dict[str, QtGui.QColor] = {}
+        self.line_enabled: dict[str, bool] = {}
+        self.data_series_names: dict[int, str] = {}
 
         with self.section("plot"):
             key: str
@@ -157,7 +177,6 @@ class Settings(QtCore.QSettings):
             # noinspection PyUnresolvedReferences
             self.setValue(name, w.saveState())
         with suppress(AttributeError), self.section("geometry"):
-            # noinspection PyUnresolvedReferences
             self.setValue(name, w.saveGeometry())
 
     def restore(self, w: QtWidgets.QWidget) -> None:
@@ -168,7 +187,6 @@ class Settings(QtCore.QSettings):
             # noinspection PyUnresolvedReferences
             w.restoreState(self.value(name, QtCore.QByteArray()))
         with suppress(AttributeError), self.section("geometry"):
-            # noinspection PyUnresolvedReferences
             w.restoreGeometry(self.value(name, QtCore.QByteArray()))
 
     @property
@@ -207,7 +225,10 @@ class Settings(QtCore.QSettings):
     @csv_separator.setter
     def csv_separator(self, new_value: str) -> None:
         with self.section("export"):
-            self.setValue("csvSeparator", list(Settings.CSV_SEPARATORS.keys()).index(new_value))
+            self.setValue(
+                "csvSeparator",
+                list(Settings.CSV_SEPARATORS.keys()).index(new_value),
+            )
 
     @property
     def translation_path(self) -> Path | None:
@@ -263,7 +284,10 @@ class Settings(QtCore.QSettings):
     @property
     def export_dialog_state(self) -> QtCore.QByteArray:
         with self.section("location"):
-            return cast(QtCore.QByteArray, self.value("exportDialogState", QtCore.QByteArray()))
+            return cast(
+                QtCore.QByteArray,
+                self.value("exportDialogState", QtCore.QByteArray()),
+            )
 
     @export_dialog_state.setter
     def export_dialog_state(self, state: QtCore.QByteArray) -> None:
@@ -273,7 +297,10 @@ class Settings(QtCore.QSettings):
     @property
     def export_dialog_geometry(self) -> QtCore.QByteArray:
         with self.section("location"):
-            return cast(QtCore.QByteArray, self.value("exportDialogGeometry", QtCore.QByteArray()))
+            return cast(
+                QtCore.QByteArray,
+                self.value("exportDialogGeometry", QtCore.QByteArray()),
+            )
 
     @export_dialog_geometry.setter
     def export_dialog_geometry(self, state: QtCore.QByteArray) -> None:
@@ -283,7 +310,10 @@ class Settings(QtCore.QSettings):
     @property
     def open_dialog_state(self) -> QtCore.QByteArray:
         with self.section("location"):
-            return cast(QtCore.QByteArray, self.value("openDialogState", QtCore.QByteArray()))
+            return cast(
+                QtCore.QByteArray,
+                self.value("openDialogState", QtCore.QByteArray()),
+            )
 
     @open_dialog_state.setter
     def open_dialog_state(self, state: QtCore.QByteArray) -> None:
@@ -293,7 +323,10 @@ class Settings(QtCore.QSettings):
     @property
     def open_dialog_geometry(self) -> QtCore.QByteArray:
         with self.section("location"):
-            return cast(QtCore.QByteArray, self.value("openDialogGeometry", QtCore.QByteArray()))
+            return cast(
+                QtCore.QByteArray,
+                self.value("openDialogGeometry", QtCore.QByteArray()),
+            )
 
     @open_dialog_geometry.setter
     def open_dialog_geometry(self, state: QtCore.QByteArray) -> None:

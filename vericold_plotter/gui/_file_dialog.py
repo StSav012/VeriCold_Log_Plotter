@@ -69,7 +69,11 @@ class FileDialog(QtWidgets.QFileDialog):
             )
 
     def _save_xlsx(self, filename: str, data: NDArray[np.float64], header: Iterable[str]) -> None:
-        from pyexcelerate import Font, Format, Panes, Style, Workbook, Worksheet
+        try:
+            from pyexcelerate import Font, Format, Panes, Style, Workbook, Worksheet
+        except ImportError as ex:
+            QtCore.qCritical(ex.msg)
+            raise
 
         if data.ndim != 2:
             raise ValueError(f"Invalid data shape: {data.shape}")
@@ -92,7 +96,11 @@ class FileDialog(QtWidgets.QFileDialog):
                 for row in range(data.shape[1]):
                     # `NaN`, overflow, or `localtime()` or `gmtime()` failure
                     with suppress(ValueError, OverflowError, OSError):
-                        worksheet.set_cell_value(row + 2, col + 1, datetime.fromtimestamp(cast(float, data[col, row])))
+                        worksheet.set_cell_value(
+                            row + 2,
+                            col + 1,
+                            datetime.fromtimestamp(cast(float, data[col, row])),
+                        )
                     worksheet.set_cell_style(row + 2, col + 1, datetime_style)
             else:
                 for row in range(data.shape[1]):
@@ -162,7 +170,7 @@ class FileDialog(QtWidgets.QFileDialog):
             self.setDirectory(str(Path(exported_filename or opened_filename).parent))
         if selected_format is not None:
             try:
-                selected_mimetype: QtCore.QMimeType = list(selected_format.mimetypes)[0]
+                selected_mimetype: QtCore.QMimeType = next(iter(selected_format.mimetypes))
             except LookupError:
                 pass
             else:

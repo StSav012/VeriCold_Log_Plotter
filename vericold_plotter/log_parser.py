@@ -8,8 +8,12 @@ try:
     import numpy as np
     from numpy.typing import NDArray
 
-    def parse(filename: str | PathLike[str] | BinaryIO) -> tuple[list[str], NDArray[np.float64]]:
-        def _parse(file_handle: BinaryIO) -> tuple[list[str], NDArray[np.float64]]:
+    def parse(
+        filename: str | PathLike[str] | BinaryIO,
+    ) -> tuple[list[str], NDArray[np.float64]]:
+        def _parse(
+            file_handle: BinaryIO,
+        ) -> tuple[list[str], NDArray[np.float64]]:
             file_handle.seek(0x1800)
             titles: list[str] = []
             while file_handle.tell() < 0x2000:
@@ -25,10 +29,10 @@ try:
             data_item_size: int | None = None
             while i < data.size:
                 if data_item_size is None:
-                    data_item_size = int(round(data[i] / dt.itemsize))
-                elif int(round(data[i] / dt.itemsize)) != data_item_size:
+                    data_item_size = round(data[i] / dt.itemsize)
+                elif round(data[i] / dt.itemsize) != data_item_size:
                     raise RuntimeError("Inconsistent data: some records are faulty")
-                i += int(round(data[i] / dt.itemsize))
+                i += round(data[i] / dt.itemsize)
             if data_item_size is None:
                 return [], np.empty(0)
             return titles, data.reshape((data_item_size, -1), order="F")[: len(titles)].astype(np.float64)
@@ -42,8 +46,12 @@ try:
 except ImportError:
     import struct
 
-    def parse(filename: str | PathLike[str] | BinaryIO) -> tuple[list[str], list[list[float]]]:
-        def _parse(file_handle: BinaryIO) -> tuple[list[str], list[list[float]]]:
+    def parse(
+        filename: str | PathLike[str] | BinaryIO,
+    ) -> tuple[list[str], list[list[float]]]:
+        def _parse(
+            file_handle: BinaryIO,
+        ) -> tuple[list[str], list[list[float]]]:
             file_handle.seek(0x1800)
             titles: list[str] = []
             while file_handle.tell() < 0x2000:
@@ -66,7 +74,10 @@ except ImportError:
                 count: int = len(line_data) // double_size + 1
                 if count != len(titles):
                     raise RuntimeError(f"Do not know how to process {count} channels")
-                for index, item in enumerate(struct.unpack_from(f"<{len(titles) - 1}d", line_data), start=1):
+                for index, item in enumerate(
+                    struct.unpack_from(f"<{len(titles) - 1}d", line_data),
+                    start=1,
+                ):
                     data[index].append(item)
             return titles, data
 

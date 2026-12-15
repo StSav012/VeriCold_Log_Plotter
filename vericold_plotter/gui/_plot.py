@@ -17,13 +17,16 @@ from pyqtgraph import (
     TextItem,
     ViewBox,
 )
-from pyqtgraph.GraphicsScene.mouseEvents import MouseClickEvent  # type: ignore
+from pyqtgraph.GraphicsScene.mouseEvents import MouseClickEvent
 from pyqtgraph.Qt import QtCore, QtGui, QtWidgets
 from pyqtgraph.functions import mkBrush, mkPen
 from pyqtgraph.graphicsItems.ViewBox.ViewBoxMenu import ViewBoxMenu
 
 from ._data_model import DataModel
-from ._double_click_spin_box import DoubleClickDateTimeEdit, DoubleClickDoubleSpinBox
+from ._double_click_spin_box import (
+    DoubleClickDateTimeEdit,
+    DoubleClickDoubleSpinBox,
+)
 from ._time_span_edit import TimeSpanEdit
 
 __all__ = ["Plot"]
@@ -139,8 +142,14 @@ class Plot(QtWidgets.QWidget):
         self.y_grid_opacity.setRange(0, 255)
         self.x_grid_opacity.valueChanged.connect(on_x_grid_opacity_changed)
         self.y_grid_opacity.valueChanged.connect(on_y_grid_opacity_changed)
-        new_w_l.addRow(QtCore.QCoreApplication.translate("PlotItem", "Show X Grid"), self.x_grid_opacity)
-        new_w_l.addRow(QtCore.QCoreApplication.translate("PlotItem", "Show Y Grid"), self.y_grid_opacity)
+        new_w_l.addRow(
+            QtCore.QCoreApplication.translate("PlotItem", "Show X Grid"),
+            self.x_grid_opacity,
+        )
+        new_w_l.addRow(
+            QtCore.QCoreApplication.translate("PlotItem", "Show Y Grid"),
+            self.y_grid_opacity,
+        )
         new_wa.setDefaultWidget(new_w)
         new_menu.addAction(new_wa)
         new_menu.aboutToShow.connect(on_grid_menu_about_to_show)
@@ -210,7 +219,7 @@ class Plot(QtWidgets.QWidget):
                         QtCore.QLocale.FormatType.NarrowFormat,
                     )
                     y_str: str = self.locale().toString(y, "g", max(0, 6 - int(np.floor(np.log10(abs(y))))))
-                    cursor_balloon.setText("\n".join((x_str, y_str)))
+                    cursor_balloon.setText(f"{x_str}\n{y_str}")
                     balloon_border: QtCore.QRectF = cursor_balloon.boundingRect()
                     sx: float
                     sy: float
@@ -226,7 +235,9 @@ class Plot(QtWidgets.QWidget):
             else:
                 cursor_balloon.setVisible(False)
 
-        def on_view_range_changed(arg: tuple[PlotWidget, list[list[float]]]) -> None:
+        def on_view_range_changed(
+            arg: tuple[PlotWidget, list[list[float]]],
+        ) -> None:
             view_range: list[list[float]] = arg[1]
             x_min: float
             x_max: float
@@ -618,7 +629,10 @@ class Plot(QtWidgets.QWidget):
 
                 if good.shape[0] > 1:
                     if x_range is None:
-                        x_range = float(x_data[good[0]].item()), float(x_data[good[-1]].item())
+                        x_range = (
+                            float(x_data[good[0]].item()),
+                            float(x_data[good[-1]].item()),
+                        )
                     else:
                         x_range = (
                             min(float(x_data[good[0]].item()), *x_range),
@@ -638,7 +652,7 @@ class Plot(QtWidgets.QWidget):
                     x_data[changing],
                     normalize(data_model[y_column][changing]) if normalized else data_model[y_column][changing],
                     pen=color,
-                    label=y_column_name,
+                    name=y_column_name,
                 )
                 line.curve.opts["pen"].setCosmetic(True)
                 line.setVisible(visible)
@@ -734,7 +748,11 @@ class Plot(QtWidgets.QWidget):
         ):
             shift: np.float64 = x_data[-1] - line_x_data[-1]
             x_axis: AxisItem = self.canvas.getAxis("bottom")
-            self.canvas_vb.setXRange(min(x_axis.range) + shift, max(x_axis.range) + shift, padding=0.0)
+            self.canvas_vb.setXRange(
+                min(x_axis.range) + shift,
+                max(x_axis.range) + shift,
+                padding=0.0,
+            )
             self._last_time_range_rolled = datetime.now()
 
         changing: NDArray[np.bool_] = (
@@ -800,7 +818,7 @@ class Plot(QtWidgets.QWidget):
         line.setVisible(visible)
         self.lines.append(line)
 
-    def pop(self, __index: int = -1) -> PlotDataItem:
+    def pop(self, __index: int = -1, /) -> PlotDataItem:
         line: PlotDataItem = self.lines.pop(__index)
         self.canvas.removeItem(line)
         return line

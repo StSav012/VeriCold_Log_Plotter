@@ -14,7 +14,9 @@ __all__ = ["cli", "gui"]
 logger: logging.Logger = logging.getLogger("VeriCold")
 
 
-def _load_file(filenames: Iterable[str]) -> tuple[NDArray[np.float64], list[str]]:
+def _load_file(
+    filenames: Iterable[str],
+) -> tuple[NDArray[np.float64], list[str]]:
     titles: list[str]
     data: NDArray[np.float64]
 
@@ -65,12 +67,22 @@ def _save_csv(
         )
 
 
-def _save_xlsx(filename: str, data: NDArray[np.float64], header: Iterable[str], *, sheet_name: str) -> None:
+def _save_xlsx(
+    filename: str,
+    data: NDArray[np.float64],
+    header: Iterable[str],
+    *,
+    sheet_name: str,
+) -> None:
     from contextlib import suppress
     from datetime import datetime
     from typing import cast
 
-    from pyexcelerate import Font, Format, Panes, Style, Workbook, Worksheet
+    try:
+        from pyexcelerate import Font, Format, Panes, Style, Workbook, Worksheet
+    except ImportError as ex:
+        logger.error(ex.msg)
+        return
 
     if data.ndim != 2:
         logger.error(f"Invalid data shape: {data.shape}")
@@ -94,7 +106,11 @@ def _save_xlsx(filename: str, data: NDArray[np.float64], header: Iterable[str], 
             for row in range(data.shape[1]):
                 # `NaN`, overflow, or `localtime()` or `gmtime()` failure
                 with suppress(ValueError, OverflowError, OSError):
-                    worksheet.set_cell_value(row + 2, col + 1, datetime.fromtimestamp(cast(float, data[col, row])))
+                    worksheet.set_cell_value(
+                        row + 2,
+                        col + 1,
+                        datetime.fromtimestamp(cast(float, data[col, row])),
+                    )
                 worksheet.set_cell_style(row + 2, col + 1, datetime_style)
         else:
             for row in range(data.shape[1]):
@@ -114,7 +130,7 @@ def cli() -> int:
         pyexcelerate = None
 
     package: str | None = sys.modules["__main__"].__package__
-    prog: str = Path(sys.argv[0]).name if package is None else " ".join([sys.executable, "-m", package])
+    prog: str = Path(sys.argv[0]).name if package is None else f"{sys.executable} -m {package}"
     ap: argparse.ArgumentParser = argparse.ArgumentParser(
         prog=prog,
         description="Convert VeriCold log files to CSV" + (" or XLSX" if pyexcelerate is not None else ""),
@@ -125,7 +141,11 @@ def cli() -> int:
         version = ""
     if version:
         ap.add_argument("-V", "--version", action="version", version=f"{prog} {version}")
-    ap.add_argument("log_file", nargs=argparse.ONE_OR_MORE, help="VeriCold log file to convert")
+    ap.add_argument(
+        "log_file",
+        nargs=argparse.ONE_OR_MORE,
+        help="VeriCold log file to convert",
+    )
     if pyexcelerate is not None:
         ap.add_argument(
             "-f",
@@ -136,7 +156,13 @@ def cli() -> int:
             help="output format",
             type=str.casefold,
         )
-    ap.add_argument("-o", "--out", metavar="out_file", help="filename to save to", required=True)
+    ap.add_argument(
+        "-o",
+        "--out",
+        metavar="out_file",
+        help="filename to save to",
+        required=True,
+    )
     args: argparse.Namespace = ap.parse_intermixed_args()
     try:
         if pyexcelerate is None or args.format == "csv":

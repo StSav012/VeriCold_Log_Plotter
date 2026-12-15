@@ -4,7 +4,7 @@ requires = ['setuptools>=77.0.3', 'setuptools_scm[toml]>=6.2', 'packaging']
 [project]
 name = 'vericold_plotter'
 authors = [
-    {name = 'StSav012', email = 'stsav012@gmail.com'},
+    { name = 'StSav012', email = 'stsav012@gmail.com' },
 ]
 description = 'VeriCold logfiles plotter'
 readme = 'README.md'
@@ -47,7 +47,7 @@ write_to = 'vericold_plotter/_version.py'
 packages = ['vericold_plotter']
 
 [tool.setuptools.dynamic]
-version = {attr = 'vericold_plotter._version.__version__'}
+version = { attr = 'vericold_plotter._version.__version__' }
 
 [tool.setuptools.exclude-package-data]
 "*" = [

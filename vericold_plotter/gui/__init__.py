@@ -95,7 +95,6 @@ def _locale_to_string(locale: QtCore.QLocale, *args: object) -> str:
 
         return _old_locale_to_string(locale, cast(QtCore.QTime, args[0]), template)
 
-    # noinspection PyArgumentList
     return _old_locale_to_string(locale, *args)
 
 
@@ -115,22 +114,23 @@ if sys.platform == "win32":
 
             @QtCore.Slot()
             def on_top_level_changed(_top_level: bool) -> None:
-                if self.windowHandle() is not None:
-                    self.windowHandle().setTitle(self.windowTitle().replace("&", ""))
+                if (wh := self.windowHandle()) is not None:
+                    wh.setTitle(self.windowTitle().replace("&", ""))
 
             self.topLevelChanged.connect(on_top_level_changed)
 
         def restoreGeometry(self, geometry: QtCore.QByteArray | bytes | bytearray | memoryview) -> bool:
             res: bool = super().restoreGeometry(geometry)
-            if self.windowHandle() is not None:
-                self.windowHandle().setTitle(self.windowTitle().replace("&", ""))
+            if (wh := self.windowHandle()) is not None:
+                wh.setTitle(self.windowTitle().replace("&", ""))
             return res
 
-        def setWindowTitle(self, title: str) -> None:
+        def setWindowTitle(self, title: str, /) -> None:
             super().setWindowTitle(title.replace("&", ""))
-            if self.windowHandle() is not None:
-                self.windowHandle().setTitle(title.replace("&", ""))
-            self.toggleViewAction().setText(title)
+            if (wh := self.windowHandle()) is not None:
+                wh.setTitle(title.replace("&", ""))
+            if (a := self.toggleViewAction()) is not None:
+                a.setText(title)
 
     QtWidgets.QDockWidget = DockWidget
 
