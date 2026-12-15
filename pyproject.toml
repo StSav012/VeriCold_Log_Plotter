@@ -1,5 +1,6 @@
 [build-system]
 requires = ['setuptools>=77.0.3', 'setuptools_scm[toml]>=6.2', 'packaging']
+build-backend = 'setuptools.build_meta'
 
 [project]
 name = 'vericold_plotter'
@@ -21,12 +22,18 @@ classifiers = [
     'Topic :: Scientific/Engineering :: Physics',
     'Typing :: Typed',
 ]
-dynamic = [
-    'version',
-    'dependencies',
+dynamic = ['version']
+dependencies = [
+    'numpy',
+    "packaging==26.4",
+    'pyqtgraph>=0.13.3',
 ]
 
 [project.optional-dependencies]
+pyside6 = ['PySide6-Essentials>=6.2.0,!=6.8.0,!=6.8.0.1,!=6.9.1']
+pyside2 = ['PySide2>=5.15.0']
+pyqt5 = ['PyQt5>=5.15.0']
+pyqt6 = ['PyQt6>=6.2.0']
 xlsx = ['pyexcelerate']
 
 [project.scripts]
