@@ -38,6 +38,10 @@ _THE_BEGINNING_OF_TIME: datetime = datetime.fromtimestamp(0)
 def normalize(a: NDArray[_T]) -> NDArray[_T]:
     min_a: _T = np.nanmin(a)
     max_a: _T = np.nanmax(a)
+    if np.isnan(min_a) or np.isnan(max_a):
+        return np.full_like(a, np.nan)
+    if min_a == max_a:
+        return np.full_like(a, 1.0)
     return (a - min_a) / (max_a - min_a)
 
 
