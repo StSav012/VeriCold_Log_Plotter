@@ -614,14 +614,22 @@ class Plot(QtWidgets.QWidget):
                 visibility,
                 strict=False,
             ):
-                y_column: int = header.index(cast(str, y_column_name))  # no Nones here
-                x_column: int = y_column - 1
-                while x_column >= 0:
-                    if header[x_column].endswith(("(secs)", "(s)")):
-                        break
-                    x_column -= 1
-                else:
+                if y_column_name is None:
+                    # no Nones here, but the condition calms linters down
                     continue
+                y_column: int = header.index(y_column_name)
+                x_column_name: str = y_column_name.rsplit(maxsplit=1)[0] + " t(s)"
+                x_column: int
+                if x_column_name in header or (x_column_name := "Time(secs)") in header:
+                    x_column = header.index(x_column_name)
+                else:
+                    x_column = y_column - 1
+                    while x_column >= 0:
+                        if header[x_column].endswith(("(secs)", "(s)")):
+                            break
+                        x_column -= 1
+                    else:
+                        continue
 
                 x_data: NDArray[np.float64] = data_model[x_column]
                 good: NDArray[np.int64] = np.argwhere(~np.isnan(x_data))
@@ -729,13 +737,18 @@ class Plot(QtWidgets.QWidget):
             color = mkPen(color, cosmetic=True)
         header: list[str] = data_model.header
         y_column: int = header.index(y_column_name)
-        x_column: int = y_column - 1
-        while x_column >= 0:
-            if header[x_column].endswith(("(secs)", "(s)")):
-                break
-            x_column -= 1
+        x_column_name: str = y_column_name.rsplit(maxsplit=1)[0] + " t(s)"
+        x_column: int
+        if x_column_name in header or (x_column_name := "Time(secs)") in header:
+            x_column = header.index(x_column_name)
         else:
-            return
+            x_column = y_column - 1
+            while x_column >= 0:
+                if header[x_column].endswith(("(secs)", "(s)")):
+                    break
+                x_column -= 1
+            else:
+                return
 
         line_x_data: NDArray[np.float64] | None = self.lines[index].xData
         x_data: NDArray[np.float64] = data_model[x_column]
