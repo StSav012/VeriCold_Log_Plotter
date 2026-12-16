@@ -2,21 +2,11 @@ import os
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager, suppress
 from pathlib import Path
-from typing import (
-    TYPE_CHECKING,
-    ClassVar,
-    NamedTuple,
-    Self,
-    TypeVar,
-    cast,
-    overload,
-)
+from typing import ClassVar, NamedTuple, Self, cast
 
 from pyqtgraph.Qt import QtCore, QtGui, QtWidgets
 
 __all__ = ["Settings"]
-
-_T: TypeVar = TypeVar("_T")
 
 
 class Settings(QtCore.QSettings):
@@ -34,30 +24,6 @@ class Settings(QtCore.QSettings):
         ";": QtCore.QCoreApplication.translate("csv separator", r"semicolon (;)"),
         " ": QtCore.QCoreApplication.translate("csv separator", r"space ( )"),
     }
-
-    if TYPE_CHECKING:
-        # to silence IDE warnings, make `value` return a provided type
-
-        @overload
-        def value(self, key: str, /) -> _T: ...
-        @overload
-        def value(self, key: str, /, default_value: _T = ...) -> _T: ...
-        @overload
-        def value(
-            self,
-            key: str,
-            /,
-            default_value: _T = ...,
-            value_type: type[_T] = ...,
-        ) -> _T: ...
-        def value(
-            self,
-            key: str,
-            /,
-            default_value: _T = ...,
-            value_type: type[_T] = ...,
-        ) -> _T:
-            return cast(_T, super().value(key, default_value, value_type))
 
     class CheckBox(NamedTuple):
         callback: str
