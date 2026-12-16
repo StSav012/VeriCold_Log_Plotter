@@ -2,7 +2,7 @@ from collections.abc import Iterable
 from datetime import datetime, timedelta
 from functools import partial
 from itertools import cycle
-from typing import TypeVar, TypedDict, cast
+from typing import TypeVar, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -41,11 +41,6 @@ def normalize(a: NDArray[_T]) -> NDArray[_T]:
     return (a - min_a) / (max_a - min_a)
 
 
-class AxisDict(TypedDict):
-    item: AxisItem
-    pos: tuple[int, int]
-
-
 class Plot(QtWidgets.QWidget):
     def __init__(self, parent: QtWidgets.QWidget | None = None, *args: object) -> None:
         super().__init__(parent, *args)
@@ -74,9 +69,9 @@ class Plot(QtWidgets.QWidget):
             base_color: QtGui.QColor = palette.base().color()
             text_color: QtGui.QColor = palette.text().color()
             plot.setBackground(mkBrush(base_color))
-            ax_d: AxisDict
-            for ax_d in self.canvas.axes.values():
-                ax: AxisItem = ax_d["item"]
+            axis_name: str
+            for axis_name in self.canvas.axes:
+                ax: AxisItem = self.canvas.getAxis(axis_name)
                 pen: QtGui.QPen = QtGui.QPen()
                 pen.setColor(text_color)
                 pen.setCapStyle(QtCore.Qt.PenCapStyle.RoundCap)
@@ -212,7 +207,7 @@ class Plot(QtWidgets.QWidget):
                     cursor_balloon.setPos(point)
                     x: float = point.x()
                     y: float = point.y()
-                    if self.canvas.axes["left"]["item"].logMode:
+                    if self.canvas.getAxis("left").logMode:
                         y = 10.0**y
                     x_str: str = self.locale().toString(
                         QtCore.QDateTime.fromMSecsSinceEpoch(round(x * 1000.0)),
@@ -691,7 +686,7 @@ class Plot(QtWidgets.QWidget):
             data: list[NDArray[np.float64]] = [line.yData for line in good_lines]
             min_y: float
             max_y: float
-            if self.canvas.axes["left"]["item"].logMode:
+            if self.canvas.getAxis("left").logMode:
                 positive_data: list[NDArray[np.float64]] = [d[d > 0] for d in data]
                 min_y = np.log10(min(cast(float, np.nanmin(d)) for d in positive_data))
                 max_y = np.log10(max(cast(float, np.nanmax(d)) for d in positive_data))
