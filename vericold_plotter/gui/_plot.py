@@ -161,6 +161,7 @@ class Plot(QtWidgets.QWidget):
         self.canvas_vb.disableAutoRange()
         self.canvas_vb.setAutoVisible(x=True, y=True)
         self.canvas_vb.setDefaultPadding(0.0)
+        self.canvas.setDownsampling(auto=True, mode="mean")
         if (menu := self.canvas_vb_menu) is not None:
             menu.viewAll.triggered.connect(on_view_all_triggered)
         layout.addWidget(plot, 0, 1)
