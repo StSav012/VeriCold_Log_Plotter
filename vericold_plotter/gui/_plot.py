@@ -91,11 +91,13 @@ class Plot(QtWidgets.QWidget):
             if not self.lines:
                 return
             all_data: list[NDArray[np.float64]] = [
-                d for d in (d[~np.isnan(d)] for d in (line.xData for line in self.lines) if d is not None) if d.shape[0]
+                __d
+                for __d in (_d[~np.isnan(_d)] for _d in (line.xData for line in self.lines) if _d is not None)
+                if __d.shape[0]
             ]
             if all_data:
-                min_x: float = min(float(d[0]) for d in all_data)
-                max_x: float = max(float(d[-1]) for d in all_data)
+                min_x: float = min(float(_d[0]) for _d in all_data)
+                max_x: float = max(float(_d[-1]) for _d in all_data)
                 self.canvas_vb.autoRange(padding=0.0)
                 self.canvas_vb.setXRange(min_x, max_x, padding=0.0)
 
@@ -206,7 +208,7 @@ class Plot(QtWidgets.QWidget):
             pos: QtCore.QPointF = event[0]
             if plot.sceneBoundingRect().contains(pos):
                 point: QtCore.QPointF = self.canvas_vb.mapSceneToView(pos)
-                visible_range: QtCore.QRect | QtCore.QRectF = plot.visibleRange()
+                visible_range: QtCore.QRectF = plot.visibleRange()
                 if visible_range.contains(point):
                     cursor_balloon.setPos(point)
                     x: float = point.x()
