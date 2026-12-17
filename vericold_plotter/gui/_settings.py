@@ -102,7 +102,7 @@ class Settings(QtCore.QSettings):
         str,
         dict[str, CheckBox | PathEntry | ComboBox | SpinBox | DoubleSpinBox],
     ]:
-        return {
+        dialog = {
             self.tr("View"): {
                 self.tr("Translation file:"): Settings.PathEntry(
                     callback=Settings.translation_path.fget.__name__,
@@ -124,8 +124,25 @@ class Settings(QtCore.QSettings):
                     list(Settings.CSV_SEPARATORS.values()),
                     list(Settings.CSV_SEPARATORS.keys()),
                 ),
+                self.tr("Export timestamps as ISO strings"): Settings.CheckBox(
+                    Settings.export_timestamps_as_iso.fget.__name__,
+                ),
             },
         }
+        return cast(
+            dict[
+                str,
+                dict[
+                    str,
+                    Settings.CheckBox
+                    | Settings.PathEntry
+                    | Settings.ComboBox
+                    | Settings.SpinBox
+                    | Settings.DoubleSpinBox,
+                ],
+            ],
+            dialog,
+        )
 
     @contextmanager
     def section(self, section: str) -> Iterator[Self]:
@@ -195,6 +212,16 @@ class Settings(QtCore.QSettings):
                 "csvSeparator",
                 list(Settings.CSV_SEPARATORS.keys()).index(new_value),
             )
+
+    @property
+    def export_timestamps_as_iso(self) -> bool:
+        with self.section("export"):
+            return cast(bool, self.value("timestampsAsIso", False, bool))
+
+    @export_timestamps_as_iso.setter
+    def export_timestamps_as_iso(self, new_value: bool) -> None:
+        with self.section("export"):
+            self.setValue("timestampsAsIso", new_value)
 
     @property
     def translation_path(self) -> Path | None:

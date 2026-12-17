@@ -17,7 +17,7 @@ __all__ = ["FileDialog"]
 
 class MimeType(NamedTuple):
     mimetypes: Collection[QtCore.QMimeType]
-    saver: Callable[[str, NDArray[np.float64], Iterable[str]], None]
+    saver: Callable[[str, NDArray[np.float64], Iterable[str], bool], None]
 
 
 @final
@@ -53,22 +53,45 @@ class FileDialog(QtWidgets.QFileDialog):
         format_lines.append(self.tr("All files", "file type") + "(* *.*)")
         return format_lines
 
-    def _save_csv(self, filename: str, data: NDArray[np.float64], header: Iterable[str]) -> None:
+    def _save_csv(
+        self,
+        filename: str,
+        data: NDArray[np.float64],
+        header: Iterable[str],
+        timestamps_as_iso: bool | None = None,
+    ) -> None:
         if data.ndim != 2:
             raise ValueError(f"Invalid data shape: {data.shape}")
+
+        if timestamps_as_iso is None:
+            timestamps_as_iso = self.settings.export_timestamps_as_iso
+        header = list(header)
+        timestamp_columns: set[int] = {
+            i for i, column_header in enumerate(header) if column_header.endswith(("(secs)", "(s)"))
+        }
 
         f_out: TextIO
         with open(filename, "w", newline=self.settings.line_end) as f_out:
             f_out.write(self.settings.csv_separator.join(header) + "\n")
-            f_out.writelines(
-                (
-                    (self.settings.csv_separator.join(f"{xii}" for xii in xi) if isinstance(xi, Iterable) else f"{xi}")
-                    + "\n"
-                )
-                for xi in data.T
-            )
+            for row in data.T:
+                values: list[str] = []
+                for i, value in enumerate(row):
+                    if timestamps_as_iso and i in timestamp_columns:
+                        try:
+                            values.append(datetime.fromtimestamp(cast(float, value)).isoformat())
+                        except (ValueError, OverflowError, OSError):
+                            values.append("")
+                    else:
+                        values.append(f"{value}")
+                f_out.write(self.settings.csv_separator.join(values) + "\n")
 
-    def _save_xlsx(self, filename: str, data: NDArray[np.float64], header: Iterable[str]) -> None:
+    def _save_xlsx(
+        self,
+        filename: str,
+        data: NDArray[np.float64],
+        header: Iterable[str],
+        timestamps_as_iso: bool | None = None,
+    ) -> None:
         try:
             from pyexcelerate import Font, Format, Panes, Style, Workbook, Worksheet
         except ImportError as ex:
@@ -78,6 +101,8 @@ class FileDialog(QtWidgets.QFileDialog):
         if data.ndim != 2:
             raise ValueError(f"Invalid data shape: {data.shape}")
 
+        if timestamps_as_iso is None:
+            timestamps_as_iso = self.settings.export_timestamps_as_iso
         header = list(header)
 
         workbook: Workbook = Workbook()
@@ -92,14 +117,15 @@ class FileDialog(QtWidgets.QFileDialog):
         row: int
         for col in range(data.shape[0]):
             worksheet.set_cell_value(1, col + 1, header[col])
-            if header[col].endswith(("(s)", "(secs)")):
+            if header[col].endswith(("(secs)", "(s)")):
                 for row in range(data.shape[1]):
                     # `NaN`, overflow, or `localtime()` or `gmtime()` failure
                     with suppress(ValueError, OverflowError, OSError):
+                        timestamp: datetime = datetime.fromtimestamp(cast(float, data[col, row]))
                         worksheet.set_cell_value(
                             row + 2,
                             col + 1,
-                            datetime.fromtimestamp(cast(float, data[col, row])),
+                            timestamp.isoformat() if timestamps_as_iso else timestamp,
                         )
                     worksheet.set_cell_style(row + 2, col + 1, datetime_style)
             else:
@@ -133,7 +159,15 @@ class FileDialog(QtWidgets.QFileDialog):
             return self.selectedFiles()
         return []
 
-    def export(self, data: NDArray[np.float64], header: Iterable[str]) -> None:
+    def export(
+        self,
+        data: NDArray[np.float64],
+        header: Iterable[str],
+        timestamps_as_iso: bool | None = None,
+    ) -> None:
+        if timestamps_as_iso is None:
+            timestamps_as_iso = self.settings.export_timestamps_as_iso
+
         mime_db: QtCore.QMimeDatabase = QtCore.QMimeDatabase()
 
         exported_filename: str = self.settings.exported_file_name
@@ -218,7 +252,7 @@ class FileDialog(QtWidgets.QFileDialog):
                         self.parent().setDisabled(True)
                         QtWidgets.QApplication.processEvents()
                     try:
-                        supported_format.saver(new_file_name, data, header)
+                        supported_format.saver(new_file_name, data, header, timestamps_as_iso)
                     finally:
                         if self.parent() is not None:
                             self.parent().setEnabled(True)
