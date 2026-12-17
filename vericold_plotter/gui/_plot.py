@@ -132,7 +132,9 @@ class Plot(QtWidgets.QWidget):
                 ):
                     menu.removeAction(action)
 
-        new_menu: QtWidgets.QMenu = QtWidgets.QMenu(QtCore.QCoreApplication.translate("PlotItem", "Grid"))
+        new_menu: QtWidgets.QMenu = QtWidgets.QMenu(
+            QtCore.QCoreApplication.translate("PlotItem", "Grid"), self.canvas_vb_menu
+        )
         new_wa: QtWidgets.QWidgetAction = QtWidgets.QWidgetAction(new_menu)
         new_w: QtWidgets.QWidget = QtWidgets.QWidget(new_menu)
         new_w_l: QtWidgets.QFormLayout = QtWidgets.QFormLayout()
