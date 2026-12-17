@@ -217,7 +217,11 @@ class Plot(QtWidgets.QWidget):
                         QtCore.QDateTime.fromMSecsSinceEpoch(round(x * 1000.0)),
                         QtCore.QLocale.FormatType.NarrowFormat,
                     )
-                    y_str: str = self.locale().toString(y, "g", max(0, 6 - int(np.floor(np.log10(abs(y))))))
+                    y_str: str = self.locale().toString(
+                        y,
+                        "g",
+                        max(0, 6 - int(np.floor(np.log10(abs(y))))) if y != 0.0 else 0,
+                    )
                     cursor_balloon.setText(f"{x_str}\n{y_str}")
                     balloon_border: QtCore.QRectF = cursor_balloon.boundingRect()
                     sx: float
