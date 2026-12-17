@@ -228,7 +228,7 @@ class FileDialog(QtWidgets.QFileDialog):
                 new_file_mimetype = supported_mimetypes[0]
 
             # ensure the filename extension is correct
-            if new_file_mimetype is None:
+            if not new_file_mimetype.isValid():
                 if supported_mimetypes:
                     new_file_mimetype = supported_mimetypes[0]
             else:
@@ -236,9 +236,9 @@ class FileDialog(QtWidgets.QFileDialog):
                 if new_file_mimetype_extensions:
                     new_file_name_ext: str = Path(new_file_name).suffix
                     if new_file_name_ext.lstrip(os.extsep) not in new_file_mimetype_extensions:
-                        new_file_name += new_file_mimetype_extensions[0]
+                        new_file_name += os.extsep + new_file_mimetype_extensions[0]
 
-            if new_file_mimetype is None:
+            if not new_file_mimetype.isValid():
                 QtWidgets.QMessageBox.warning(
                     self,
                     self.tr("Error"),
@@ -248,19 +248,19 @@ class FileDialog(QtWidgets.QFileDialog):
 
             for supported_format in supported_formats:
                 if new_file_mimetype in supported_format.mimetypes:
-                    if self.parent() is not None:
-                        self.parent().setDisabled(True)
+                    if (parent := self.parent()) is not None:
+                        parent.setDisabled(True)
                         QtWidgets.QApplication.processEvents()
                     try:
                         supported_format.saver(new_file_name, data, header, timestamps_as_iso)
                     finally:
-                        if self.parent() is not None:
-                            self.parent().setEnabled(True)
+                        if parent is not None:
+                            parent.setEnabled(True)
                     self.settings.exported_file_name = new_file_name
                     break
 
             # we should never reach to here
-            if new_file_mimetype is None:
+            if not new_file_mimetype.isValid():
                 QtWidgets.QMessageBox.warning(
                     self,
                     self.tr("Error"),
